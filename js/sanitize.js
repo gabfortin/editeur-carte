@@ -1,17 +1,10 @@
-/* Nettoyage du HTML des descriptions avant affichage.
-   Les descriptions viennent de fichiers importés (ex. Mapme) : elles peuvent contenir n'importe
-   quoi. On garde la mise en forme simple (gras, listes, liens), on retire le reste (styles en
-   ligne, <font>, scripts, images de tiers). La donnée d'origine n'est jamais modifiée :
-   ce nettoyage ne sert qu'à l'affichage. Partagé par l'éditeur et la carte exportée. */
 (function (root) {
   'use strict';
 
   var KEEP = { P: 1, BR: 1, STRONG: 1, B: 1, EM: 1, I: 1, U: 1, A: 1, UL: 1, OL: 1, LI: 1,
     H2: 1, H3: 1, H4: 1, SUP: 1, SUB: 1, MARK: 1, HR: 1, BLOCKQUOTE: 1 };
-  // Conteneurs de bloc : deviennent <p> s'ils ne contiennent que du texte, sinon sont déballés
   var BLOCK = { DIV: 1, ARTICLE: 1, SECTION: 1, MAIN: 1, TABLE: 1, TBODY: 1, THEAD: 1, TR: 1,
     TD: 1, TH: 1, H1: 1, H5: 1, H6: 1, HEADER: 1, FOOTER: 1, FIGURE: 1, FIGCAPTION: 1 };
-  // Retirés avec leur contenu
   var DROP = { SCRIPT: 1, STYLE: 1, IFRAME: 1, OBJECT: 1, EMBED: 1, NOSCRIPT: 1, TEMPLATE: 1,
     SVG: 1, MATH: 1, IMG: 1, VIDEO: 1, AUDIO: 1, CANVAS: 1, FORM: 1, INPUT: 1, BUTTON: 1,
     SELECT: 1, TEXTAREA: 1, LINK: 1, META: 1, COLGROUP: 1, COL: 1, HEAD: 1, TITLE: 1 };
@@ -72,7 +65,7 @@
         walk(node, p, inLink);
         dest.appendChild(p);
       } else {
-        walk(node, dest, inLink); // <span>, <font>, conteneurs : déballés
+        walk(node, dest, inLink);
       }
     }
   }
@@ -88,7 +81,6 @@
     return false;
   }
 
-  // Retire les <br>, paragraphes vides et espaces en début et en fin, et les vides entre blocs
   function tidy(root) {
     while (root.firstChild && isEmptyNode(root.firstChild)) root.removeChild(root.firstChild);
     while (root.lastChild && isEmptyNode(root.lastChild)) root.removeChild(root.lastChild);
@@ -97,13 +89,12 @@
       while (el.lastChild && el.lastChild.nodeName === 'BR') el.removeChild(el.lastChild);
       if (el.tagName === 'P' && isEmptyNode(el)) el.remove();
     });
-    // Plus de deux <br> de suite → deux
     root.querySelectorAll('br + br + br').forEach(function (br) { br.remove(); });
   }
 
   function sanitizeHtml(html) {
     if (!html) return '';
-    var tpl = document.createElement('template'); // inerte : rien ne s'exécute ni ne se charge
+    var tpl = document.createElement('template');
     tpl.innerHTML = String(html);
     var out = document.createElement('div');
     walk(tpl.content, out, false);

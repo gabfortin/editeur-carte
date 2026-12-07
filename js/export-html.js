@@ -1,8 +1,3 @@
-/* Export de la carte en une page HTML autonome.
-   Tout est intégré dans le fichier (composant de carte et MapLibre, styles, code, données) : on peut
-   le téléverser n'importe où ou l'afficher dans un <iframe>. Seul le fond OpenFreeMap vient du réseau.
-   Le projet complet est intégré tel quel (#editeur-carte-projet) : la page exportée peut être
-   rouverte dans l'éditeur pour la modifier. */
 (function (root) {
   'use strict';
   var S = root.Sanitize;
@@ -41,7 +36,6 @@
   function inlineJs(s) { return s.replace(/<\/script/gi, '<\\/script').replace(/<!--/g, '<\\!--'); }
   function inlineCss(s) { return s.replace(/<\/style/gi, '<\\/style'); }
   function inlineJson(obj) {
-    // U+2028 et U+2029 sont des fins de ligne pour les vieux moteurs JS : on les échappe aussi
     return JSON.stringify(obj).replace(/</g, '\\u003c')
       .split(String.fromCharCode(0x2028)).join('\\u2028')
       .split(String.fromCharCode(0x2029)).join('\\u2029');
@@ -51,7 +45,6 @@
     return loadParts().then(function (p) {
       var title = S.escape(project.title || 'Carte');
       var about = (project.about || '').trim();
-      // Lieux comptés : une ligne rattachée à un point fait partie de ce lieu
       var count = project.features.filter(function (f) { return root.Model.hasPosition(project, f) && !root.Model.getParent(project, f); }).length;
       var accent = /^#[0-9a-f]{6}$/i.test(project.settings.accent) ? project.settings.accent : '#0f766e';
       var updated = new Date(project.updatedAt || Date.now()).toLocaleDateString('fr-CA', { year: 'numeric', month: 'long', day: 'numeric' });
@@ -109,7 +102,6 @@
     });
   }
 
-  // Relit le projet intégré dans une page exportée
   function extractProject(html) {
     var doc = new DOMParser().parseFromString(html, 'text/html');
     var node = doc.getElementById('editeur-carte-projet');

@@ -7,20 +7,19 @@
   <meta name="description" content="Importer un fichier CSV de lieux, placer et modifier des points et des lignes, puis publier la carte en une page HTML à intégrer dans un autre site. Tout reste dans le navigateur.">
   <meta name="author" content="Gabriel Fortin">
   <link rel="author" href="https://gabfortin.com">
-  <meta name="app-version" content="1.0.2">
+  <meta name="app-version" content="1.1.0">
   <meta name="theme-color" content="#eef1ea" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#0b1310" media="(prefers-color-scheme: dark)">
   <link rel="icon" type="image/svg+xml" href="img/icon.svg">
 
-  <!-- Mesure d'audience anonyme, sans cookie (voir confidentialite.html) -->
   <script>window.goatcounter = {path: function(p) { return location.host + p }}</script>
   <script data-goatcounter="https://gabfortin.goatcounter.com/count" async src="//gc.zgo.at/count.js"></script>
 
   <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin>
   <link rel="preload" href="fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="vendor/carte/maplibre-gl.css?v=1.0.2">
-  <link rel="stylesheet" href="vendor/carte/carte.css?v=1.0.2">
-  <link rel="stylesheet" href="css/style.css?v=1.0.2">
+  <link rel="stylesheet" href="vendor/carte/maplibre-gl.css?v=1.1.0">
+  <link rel="stylesheet" href="vendor/carte/carte.css?v=1.1.0">
+  <link rel="stylesheet" href="css/style.css?v=1.1.0">
 </head>
 <body>
   <a class="skip-link" href="#map">Passer à la carte</a>
@@ -65,7 +64,6 @@
 
   <input type="file" id="file-input" accept=".csv,.txt,.json,.html,.htm,text/csv,application/json,text/html" hidden>
 
-  <!-- Bandeau d'aide pendant un ajout ou un placement -->
   <div class="mode-bar" id="mode-bar" role="status" hidden>
     <span id="mode-text"></span>
     <button type="button" class="gf-btn" id="mode-finish" hidden>Terminer la ligne</button>
@@ -78,7 +76,6 @@
 
   <aside class="gf-sidebar" id="gfSidebar" aria-label="Lieux de la carte" tabindex="-1">
 
-    <!-- Accueil : aucune carte ouverte -->
     <section class="panel" id="panel-welcome">
       <div class="gf-sidebar-header"><h2>Commencer</h2></div>
       <div class="welcome">
@@ -102,7 +99,6 @@
       </div>
     </section>
 
-    <!-- Liste des lieux -->
     <section class="panel" id="panel-list" hidden>
       <div class="gf-sidebar-header">
         <h2 id="list-title">Lieux <span class="gf-count" id="list-count"></span></h2>
@@ -135,7 +131,6 @@
       <ul class="feature-list" id="feature-list" aria-labelledby="list-title"></ul>
     </section>
 
-    <!-- Fiche d'un lieu -->
     <section class="panel" id="panel-edit" hidden>
       <div class="edit-head">
         <button type="button" class="link-btn back-btn" id="btn-back">← Tous les lieux</button>
@@ -144,7 +139,6 @@
         <p class="kind-badge" id="edit-kind"></p>
         <div class="issue-note" id="edit-issue" hidden></div>
 
-        <!-- Ligne ou zone : point auquel elle est rattachée (colonne parentId) -->
         <div class="field attach-field" id="attach-field" hidden>
           <span id="attach-label">Lieu rattaché</span>
           <p class="position-text" id="attach-text"></p>
@@ -159,7 +153,6 @@
           </label>
         </div>
 
-        <!-- Point : lignes et zones qui lui sont rattachées -->
         <div class="field" id="children-field" hidden>
           <span>Lignes et zones rattachées</span>
           <ul class="children-list" id="children-list"></ul>
@@ -235,7 +228,6 @@
   </aside>
   <div class="gf-sidebar-scrim" id="gfSidebarScrim"></div>
 
-  <!-- Mes cartes -->
   <dialog class="gf-dialog" id="dlg-maps" aria-labelledby="dlg-maps-title">
     <form method="dialog" class="dlg-close-form"><button class="gf-info-close" aria-label="Fermer">✕</button></form>
     <h2 id="dlg-maps-title">Mes cartes</h2>
@@ -247,7 +239,6 @@
     <ul class="maps-list" id="maps-list"></ul>
   </dialog>
 
-  <!-- Réglages de la carte -->
   <dialog class="gf-dialog" id="dlg-settings" aria-labelledby="dlg-settings-title">
     <form method="dialog" class="dlg-close-form"><button class="gf-info-close" aria-label="Fermer">✕</button></form>
     <h2 id="dlg-settings-title">Réglages de la carte</h2>
@@ -274,14 +265,12 @@
       <p class="dlg-note">Un lieu prend la couleur et l'icône de sa première catégorie. Ces choix sont enregistrés avec la carte (projet et page HTML), pas dans le CSV.</p>
       <ul class="cat-colors" id="cat-colors"></ul>
     </div>
-    <!-- Les réglages s'enregistrent à chaque modification : ce bouton ne fait que fermer. -->
     <form method="dialog" class="dlg-foot">
       <p class="dlg-foot-note" id="s-foot-note">Les modifications sont enregistrées automatiquement.</p>
       <button type="submit" class="gf-btn" id="s-done">Terminé</button>
     </form>
   </dialog>
 
-  <!-- Exporter -->
   <dialog class="gf-dialog" id="dlg-publish" aria-labelledby="dlg-publish-title">
     <form method="dialog" class="dlg-close-form"><button class="gf-info-close" aria-label="Fermer">✕</button></form>
     <h2 id="dlg-publish-title">Exporter la carte</h2>
@@ -316,7 +305,6 @@
     </div>
   </dialog>
 
-  <!-- Rapport d'import -->
   <dialog class="gf-dialog" id="dlg-report" aria-labelledby="dlg-report-title">
     <form method="dialog" class="dlg-close-form"><button class="gf-info-close" aria-label="Fermer">✕</button></form>
     <h2 id="dlg-report-title">Fichier importé</h2>
@@ -324,7 +312,6 @@
     <form method="dialog" class="dlg-actions"><button class="gf-btn">Voir la carte</button></form>
   </dialog>
 
-  <!-- À propos -->
   <div class="gf-info-overlay" id="gfInfoOverlay" role="dialog" aria-modal="true" aria-labelledby="gfInfoTitle">
     <div class="gf-info-panel" tabindex="-1">
       <button class="gf-info-close" id="gfInfoClose" type="button" aria-label="Fermer">✕</button>
@@ -363,14 +350,14 @@
 
   <noscript><p class="noscript">Cet outil requiert JavaScript.</p></noscript>
 
-  <script src="vendor/carte/maplibre-gl.js?v=1.0.2" defer></script>
-  <script src="vendor/carte/carte.js?v=1.0.2" defer></script>
-  <script src="js/csv.js?v=1.0.2" defer></script>
-  <script src="js/sanitize.js?v=1.0.2" defer></script>
-  <script src="js/icons.js?v=1.0.2" defer></script>
-  <script src="js/model.js?v=1.0.2" defer></script>
-  <script src="js/store.js?v=1.0.2" defer></script>
-  <script src="js/export-html.js?v=1.0.2" defer></script>
-  <script src="js/app.js?v=1.0.2" defer></script>
+  <script src="vendor/carte/maplibre-gl.js?v=1.1.0" defer></script>
+  <script src="vendor/carte/carte.js?v=1.1.0" defer></script>
+  <script src="js/csv.js?v=1.1.0" defer></script>
+  <script src="js/sanitize.js?v=1.1.0" defer></script>
+  <script src="js/icons.js?v=1.1.0" defer></script>
+  <script src="js/model.js?v=1.1.0" defer></script>
+  <script src="js/store.js?v=1.1.0" defer></script>
+  <script src="js/export-html.js?v=1.1.0" defer></script>
+  <script src="js/app.js?v=1.1.0" defer></script>
 </body>
 </html>

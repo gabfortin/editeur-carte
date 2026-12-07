@@ -97,6 +97,8 @@ fond de carte OpenFreeMap. Détails : [confidentialite.html](confidentialite.htm
 - Polices Inter et Poppins (SIL OFL 1.1), hébergées dans `fonts/`
 - Données du fond de carte © les contributeurs d'[OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL)
 
+Repères dans le code : [`CODE.md`](CODE.md) (le code publié n'a pas de commentaires ; les fichiers communs sont expliqués dans `outils/communs/CODE.md`).
+
 ## Auteur
 
 Développé par [Gabriel Fortin](https://gabfortin.com). Projet personnel : ce

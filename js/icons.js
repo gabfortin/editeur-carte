@@ -1,12 +1,6 @@
-/* Pictogrammes des catégories : sous-ensemble de Lucide 0.460.0 (licence ISC,
-   vendor/lucide-0.460.0/LICENSE), copié tel quel depuis lucide-static. Seul le contenu de
-   chaque <svg> est gardé ; Icons.svg() remet l'enveloppe (trait, 24 × 24).
-   Partagé avec la carte exportée. Pour ajouter une icône : copier le contenu de
-   https://unpkg.com/lucide-static@0.460.0/icons/<nom>.svg ici et dans LIST. */
 (function (root) {
   'use strict';
 
-  // [identifiant Lucide, nom affiché dans le choix d'icône]
   var LIST = [["map-pin", "Repère"],
     ["trees", "Arbres"],
     ["tree-deciduous", "Arbre"],
@@ -159,7 +153,6 @@
 
   function has(id) { return Object.prototype.hasOwnProperty.call(SHAPES, id); }
 
-  // SVG en trait blanc (ou `color`), à poser dans un disque de couleur
   function svg(id, color) {
     return '<svg viewBox="0 0 24 24" fill="none" stroke="' + (color || '#fff') + '" stroke-width="2.2" ' +
       'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' +

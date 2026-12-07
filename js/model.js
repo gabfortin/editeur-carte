@@ -1,16 +1,9 @@
-/* Modèle d'un projet de carte.
-   Principe : le projet EST la table du CSV d'origine. Chaque lieu garde sa ligne telle quelle
-   (toutes les colonnes, valeurs en texte, même ordre). L'éditeur ne réécrit une valeur que si
-   on la modifie (ex. latitude/longitude après un déplacement). L'export CSV redonne donc le
-   fichier de départ, plus les modifications.
-   Les lignes et les zones sont stockées en WKT dans une colonne « geometry » (LINESTRING, POLYGON). */
 (function (root) {
   'use strict';
 
   var FORMAT = 'editeur-carte';
   var VERSION = 1;
 
-  // Colonnes reconnues automatiquement (comparaison sans accents, espaces ni casse)
   var ROLE_ALIASES = {
     id: ['mapmeid', 'id', 'identifiant', 'uuid'],
     name: ['name', 'nom', 'titre', 'title'],
@@ -25,7 +18,6 @@
     parent: ['parentid', 'parent', 'lieuparent', 'rattachea']
   };
 
-  // Colonnes d'une carte créée de zéro : celles de Mapme, pour rester compatible
   var DEFAULT_COLUMNS = ['id', 'name', 'description', 'categories', 'address', 'latitude', 'longitude', 'actionText', 'actionUrl'];
 
   var PALETTE = ['#0f766e', '#2563eb', '#c2410c', '#7c3aed', '#be185d', '#15803d', '#b45309',
@@ -33,10 +25,6 @@
 
   var CAT_SEP = ';';
 
-  // Style proposé d'office à une catégorie selon son nom (icône de js/icons.js + couleur),
-  // dans l'esprit des cartes Mapme. Testé dans l'ordre, sur le nom sans accents ni casse.
-  // Ce n'est qu'un point de départ : chaque catégorie se change dans « Réglages ».
-  // Une catégorie sans règle reçoit le repère et une couleur de PALETTE.
   var C = {
     vert: '#2f9e44', vertFonce: '#0b6e4f', sarcelle: '#0c8599', bleu: '#1c7ed6',
     rouge: '#e03131', orange: '#e8590c', violet: '#7048e8', gris: '#495057'
@@ -148,13 +136,11 @@
     return p;
   }
 
-  // ── Accès aux champs selon leur rôle ──
   function get(p, f, role) {
     var col = p.roles[role];
     return col ? (f.row[col] || '') : '';
   }
 
-  // Écrit une valeur ; crée la colonne au besoin (en fin de tableau, pour ne rien décaler)
   function set(p, f, role, value) {
     var col = p.roles[role];
     if (!col) {
@@ -175,15 +161,10 @@
 
   function fmt(n) { return String(Math.round(n * 1e7) / 1e7); }
 
-  // ── Géométrie ──
-  // Colonne geometry, en WKT : LINESTRING pour une ligne, POLYGON (un seul anneau, sans trou)
-  // pour une zone. GeoJSON LineString / Polygon accepté à l'import. En mémoire, le contour d'une
-  // zone est gardé SANS répéter le premier sommet à la fin (Leaflet le ferme lui-même) ; le WKT,
-  // lui, le répète comme l'exige le format.
   function wktPoints(body) {
     return body.split(',').map(function (pair) {
       var xy = pair.trim().split(/\s+/).map(Number);
-      return [xy[1], xy[0]]; // WKT : longitude latitude
+      return [xy[1], xy[0]];
     }).filter(function (ll) { return isFinite(ll[0]) && isFinite(ll[1]); });
   }
 
@@ -192,7 +173,6 @@
     return pts.length > 1 && a[0] === z[0] && a[1] === z[1] ? pts.slice(0, -1) : pts;
   }
 
-  // → { type: 'line' | 'area', path: [[lat, lng], …] } ou null
   function parseGeometry(s) {
     s = String(s || '').trim();
     if (!s) return null;
@@ -201,7 +181,7 @@
       var pts = wktPoints(m[1]);
       return pts.length >= 2 ? { type: 'line', path: pts } : null;
     }
-    m = /^POLYGON\s*\(\s*\(([^()]*)\)/i.exec(s); // anneau extérieur ; les trous éventuels sont ignorés
+    m = /^POLYGON\s*\(\s*\(([^()]*)\)/i.exec(s);
     if (m) {
       var ring = openRing(wktPoints(m[1]));
       return ring.length >= 3 ? { type: 'area', path: ring } : null;
@@ -216,12 +196,11 @@
           var r = openRing(g.coordinates[0].map(ll));
           if (r.length >= 3) return { type: 'area', path: r };
         }
-      } catch (e) { /* ignoré */ }
+      } catch (e) {  }
     }
     return null;
   }
 
-  // Compatibilité : chemin seul (ligne ou contour de zone)
   function parseWkt(s) { var g = parseGeometry(s); return g ? g.path : null; }
 
   function toWkt(path, type) {
@@ -230,16 +209,13 @@
     return 'LINESTRING (' + pts.join(', ') + ')';
   }
 
-  // 'point', 'line' ou 'area' (zone)
   function kind(p, f) {
     var g = parseGeometry(get(p, f, 'geometry'));
     return g ? g.type : 'point';
   }
 
-  // Ligne ou zone : a un tracé dans geometry
   function isShape(p, f) { return kind(p, f) !== 'point'; }
 
-  // Superficie approximative d'une zone, en m² (projection locale, suffisant à l'échelle d'une ville)
   function areaM2(path) {
     if (!path || path.length < 3) return 0;
     var R = 6371000, toRad = Math.PI / 180, lat0 = path[0][0] * toRad, sum = 0;
@@ -263,27 +239,18 @@
   }
 
   function getPath(p, f) { return parseWkt(get(p, f, 'geometry')); }
-  // Garde le type existant (ligne ou zone) sauf si `type` est donné
   function setPath(p, f, path, type) { set(p, f, 'geometry', toWkt(path, type || kind(p, f))); }
 
   function hasPosition(p, f) {
     return isShape(p, f) || !!getLatLng(p, f);
   }
 
-  // Adresse à afficher : Mapme met parfois des coordonnées (« -73.5737,45.50951 ») dans la
-  // colonne address pour les points placés à la main. On ne les affiche pas ; la donnée reste.
   var COORDS_RE = /^\s*-?\d{1,3}\.\d+\s*,\s*-?\d{1,3}\.\d+\s*$/;
   function displayAddress(p, f) {
     var a = get(p, f, 'address').trim();
     return COORDS_RE.test(a) ? '' : a;
   }
 
-  // ── Ligne ou zone rattachée à un point ──
-  // Une ligne ou une zone peut appartenir à un point existant (ex. le tracé d'un projet dont le point porte
-  // la fiche). Lien stocké dans la colonne « parentId » de la ligne (créée en fin de tableau
-  // au premier rattachement) : l'identifiant du point (colonne id, ex. mapmeId de Mapme).
-  // La ligne garde sa propre rangée ; elle prend la couleur et l'icône du point, et sur la
-  // carte publiée elle ouvre la fiche du point.
   function idOf(p, f) { return get(p, f, 'id').trim(); }
 
   function findById(p, id) {
@@ -292,15 +259,12 @@
     return null;
   }
 
-  // Point auquel la ligne est rattachée, ou null (pas de lien, ou point supprimé)
   function getParent(p, f) {
     if (!p.roles.parent) return null;
     var g = findById(p, get(p, f, 'parent').trim());
     return g && g !== f && kind(p, g) === 'point' ? g : null;
   }
 
-  // Rattache la ligne f au point g (ou détache si g est null). Un point sans identifiant en
-  // reçoit un (UUID), sinon le lien serait impossible ; c'est la seule écriture sur le point.
   function setParent(p, f, g) {
     if (!g) { if (p.roles.parent) set(p, f, 'parent', ''); return; }
     if (!idOf(p, g)) set(p, g, 'id', uid());
@@ -313,7 +277,6 @@
     return p.features.filter(function (f) { return f !== g && get(p, f, 'parent').trim() === id && isShape(p, f); });
   }
 
-  // ── Catégories ──
   function getCategories(p, f) {
     return get(p, f, 'categories').split(CAT_SEP).map(function (c) { return c.trim(); }).filter(Boolean);
   }
@@ -321,7 +284,6 @@
     set(p, f, 'categories', cats.join(CAT_SEP));
   }
 
-  // Catégories dans l'ordre de première apparition, avec leur nombre de lieux
   function categoryStats(p) {
     var stats = new Map();
     p.features.forEach(function (f) {
@@ -330,8 +292,6 @@
     return stats;
   }
 
-  // Donne une couleur et une icône aux catégories qui n'en ont pas encore (règles de
-  // STYLE_RULES, sinon PALETTE et le repère). Ne remplace jamais un choix existant.
   function assignColors(p) {
     var colors = p.settings.categoryColors;
     var icons = p.settings.categoryIcons || (p.settings.categoryIcons = {});
@@ -343,7 +303,6 @@
     });
   }
 
-  // Icône d'un lieu : celle de sa première catégorie
   function iconOf(p, f) {
     f = getParent(p, f) || f;
     var cats = getCategories(p, f);
@@ -352,12 +311,11 @@
 
   function colorOf(p, f) {
     if (!p.settings.colorByCategory) return p.settings.accent;
-    f = getParent(p, f) || f; // une ligne rattachée prend la couleur de son point
+    f = getParent(p, f) || f;
     var cats = getCategories(p, f);
     return (cats.length && p.settings.categoryColors[cats[0]]) || p.settings.accent;
   }
 
-  // ── Lieux à vérifier : sans position, ou très loin des autres (géocodage raté) ──
   function median(a) {
     var s = a.slice().sort(function (x, y) { return x - y; });
     var m = s.length >> 1;
@@ -381,7 +339,7 @@
       if (ll) pts.push(ll);
     });
     var centre = pts.length ? [median(pts.map(function (x) { return x[0]; })), median(pts.map(function (x) { return x[1]; }))] : null;
-    var issues = new Map(); // uid → 'sans-position' | 'loin' | 'sans-nom'
+    var issues = new Map();
     p.features.forEach(function (f) {
       var k = kind(p, f);
       var ll = k !== 'point' ? getPath(p, f)[0] : getLatLng(p, f);
@@ -407,7 +365,6 @@
     });
   }
 
-  // Vérifie et complète un projet relu (fichier .json, page exportée, IndexedDB)
   function revive(obj) {
     if (!obj || obj.format !== FORMAT || !Array.isArray(obj.features) || !Array.isArray(obj.columns)) {
       throw new Error("Ce fichier n'est pas un projet de l'éditeur de carte.");

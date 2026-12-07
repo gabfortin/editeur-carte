@@ -1,5 +1,3 @@
-/* Carte publiée : lit le projet intégré à la page (#editeur-carte-projet) et l'affiche.
-   Dépend de Leaflet, Sanitize et Model, intégrés dans la même page à l'export. */
 (function () {
   'use strict';
   var M = window.Model, S = window.Sanitize;
@@ -8,12 +6,9 @@
   var project = M.revive(JSON.parse($('#editeur-carte-projet').textContent));
   var desktop = window.matchMedia('(min-width: 761px)');
 
-  // Lieux affichables : ceux qui ont une position
   var feats = project.features.filter(function (f) { return M.hasPosition(project, f); });
   var byUid = new Map(feats.map(function (f) { return [f.uid, f]; }));
 
-  // Lignes et zones rattachées à un point (colonne parentId) : elles font partie de ce lieu. Elles ouvrent
-  // sa fiche, suivent ses filtres et ne sont pas listées à part.
   var parentOf = new Map(), linesOf = new Map();
   feats.forEach(function (f) {
     var g = M.getParent(project, f);
@@ -26,23 +21,18 @@
 
   var map = L.map('map', { zoomControl: false, attributionControl: true });
   L.control.zoom({ position: 'bottomright' }).addTo(map);
-  // Fond de carte : OpenFreeMap (Positron, ou Dark en mode sombre), posé par le composant de carte
   var renderer = L.svg({ padding: 0.5 });
 
   function name(f) { return M.get(project, f, 'name').trim() || 'Sans nom'; }
 
-  // ── Calques ──
   var layers = new Map();
   var STYLE = {
     line: { normal: { weight: 6 }, active: { weight: 9 } },
     area: { normal: { weight: 2.5, fillOpacity: .22 }, active: { weight: 4, fillOpacity: .35 } }
   };
-  // Zones dessinées en premier : elles restent sous les lignes (les points sont dans leur propre couche)
   var order = { area: 0, line: 1, point: 2 };
   feats.slice().sort(function (a, b) { return order[M.kind(project, a)] - order[M.kind(project, b)]; }).forEach(function (f) {
     var c = M.colorOf(project, f), k = M.kind(project, f);
-    // Zone : polygone semi-transparent. Ligne : trait. Point : disque de la couleur de la
-    // catégorie avec son icône blanche (js/icons.js).
     var layer = k === 'area'
       ? L.polygon(M.getPath(project, f), Object.assign({ color: c, fillColor: c, opacity: 1, lineJoin: 'round', renderer: renderer }, STYLE.area.normal))
       : k === 'line'
@@ -87,7 +77,6 @@
       '</div>';
   }
 
-  // ── Filtres ──
   var activeCat = null, query = '';
   var stats = M.categoryStats(project);
   var chips = $('#chips');
@@ -145,7 +134,7 @@
       if (on && !map.hasLayer(layer)) layer.addTo(map);
       if (!on && map.hasLayer(layer)) map.removeLayer(layer);
     });
-    var shown = shownAll.filter(function (f) { return !parentOf.has(f.uid); }); // liste : un lieu = une entrée
+    var shown = shownAll.filter(function (f) { return !parentOf.has(f.uid); });
     $('#count').textContent = shown.length + (shown.length > 1 ? ' lieux' : ' lieu');
     var list = $('#list');
     if (!shown.length) {
@@ -161,9 +150,7 @@
     }).join('');
   }
 
-  // ── Sélection ──
   var selected = null;
-  // Lignes et zones du lieu sélectionné : mises en évidence
   function emphasize(uid, on) {
     (linesOf.get(uid) || []).forEach(function (l) {
       var ly = layers.get(l), st = STYLE[M.kind(project, byUid.get(l))];
@@ -178,7 +165,7 @@
     if (uid) {
       var b = document.querySelector('.item[data-uid="' + uid + '"]');
       if (b) { b.classList.add('active'); b.scrollIntoView({ block: 'nearest' }); }
-      try { history.replaceState(null, '', '#lieu=' + uid); } catch (e) { /* iframe sandbox */ }
+      try { history.replaceState(null, '', '#lieu=' + uid); } catch (e) {  }
     }
   }
 
@@ -205,7 +192,7 @@
     } else {
       map.flyToBounds(target, Object.assign({ duration: .6 }, opts));
       map.once('moveend', open);
-      setTimeout(open, 1200); // au cas où l'animation est interrompue (onglet en arrière-plan)
+      setTimeout(open, 1200);
     }
   }
   var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -219,7 +206,6 @@
   document.addEventListener('keydown', function (e) { if (e.key === 'Tab' || e.key === 'Enter') usingKeyboard = true; }, true);
   document.addEventListener('pointerdown', function () { usingKeyboard = false; }, true);
 
-  // ── Panneau ──
   function sidebarOpen() { return document.body.classList.contains('sidebar-open'); }
   function setSidebar(open) {
     document.body.classList.toggle('sidebar-open', open);
@@ -233,7 +219,6 @@
   }
   new ResizeObserver(syncHeader).observe($('.gf-header'));
 
-  // ── Modale « À propos » ──
   var overlay = $('#gfInfoOverlay');
   function closeInfo() { if (overlay.classList.contains('open')) { overlay.classList.remove('open'); $('#gfInfoBtn').focus(); } }
   $('#gfInfoBtn').addEventListener('click', function () { overlay.classList.add('open'); $('#gfInfoClose').focus(); });
@@ -245,7 +230,6 @@
     else if (!desktop.matches && sidebarOpen()) setSidebar(false);
   });
 
-  // ── Démarrage ──
   setSidebar(desktop.matches && window.innerHeight > 420);
   syncHeader();
   render();

@@ -1,10 +1,6 @@
-/* Lecture et écriture CSV (RFC 4180), sans bibliothèque.
-   Gère les champs entre guillemets sur plusieurs lignes et les guillemets doublés (""),
-   comme dans les exports Mapme où la description contient du HTML. */
 (function (root) {
   'use strict';
 
-  // Séparateur le plus fréquent sur la première ligne, hors guillemets
   function detectDelimiter(text) {
     var counts = { ',': 0, ';': 0, '\t': 0 };
     var inQuotes = false;
@@ -20,7 +16,7 @@
   }
 
   function parse(text, delimiter) {
-    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1); // BOM d'Excel
+    if (text.charCodeAt(0) === 0xFEFF) text = text.slice(1);
     var d = delimiter || detectDelimiter(text);
     var rows = [], row = [], field = '', eol = null, inQuotes = false;
     var n = text.length;
@@ -45,7 +41,6 @@
       }
     }
     if (field !== '' || row.length) { row.push(field); rows.push(row); }
-    // Lignes entièrement vides (fin de fichier, lignes blanches)
     rows = rows.filter(function (r) { return !(r.length === 1 && r[0] === ''); });
 
     var header = rows.shift() || [];
@@ -57,7 +52,6 @@
     return { header: header, records: records, delimiter: d, eol: eol || '\n' };
   }
 
-  // Même style que les exports Mapme : tout champ non vide entre guillemets, champ vide nu.
   function quote(v, d) {
     v = v == null ? '' : String(v);
     if (v === '') return '';

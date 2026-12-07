@@ -1,5 +1,3 @@
-/* Éditeur de carte : interface.
-   Dépend de Leaflet, CSV, Sanitize, Model, Store et ExportHtml (chargés avant). */
 (function () {
   'use strict';
   var M = window.Model, S = window.Sanitize;
@@ -7,32 +5,28 @@
   var $$ = function (s, root) { return Array.prototype.slice.call((root || document).querySelectorAll(s)); };
   var desktopMQ = window.matchMedia('(min-width: 761px)');
 
-  // ── État ──
   var project = null;
   var analysis = { issues: new Map() };
   var selectedUid = null;
-  var mode = null;            // { type: 'add-point' | 'add-line' | 'add-area' | 'place' | 'extend' | 'attach', uid?, path? }
+  var mode = null;
   var filter = { key: 'all', query: '' };
   var history = [];
   var MAX_HISTORY = 60;
-  var layers = new Map();     // uid → marqueur ou polyligne
+  var layers = new Map();
   var vertexHandles = [];
-  var draft = null;           // polyligne en cours de tracé (segments déjà posés, trait plein)
-  var ghost = null;           // aperçu en pointillé jusqu'au curseur (comme l'outil Mesurer de Google Maps)
-  var ghostTip = null;        // longueur ou superficie si on cliquait au curseur
+  var draft = null;
+  var ghost = null;
+  var ghostTip = null;
   var lastCursor = null;
 
   var ROLE_FIELDS = ['id', 'name', 'description', 'categories', 'address', 'lat', 'lng', 'actionText', 'actionUrl', 'geometry', 'parent'];
   var ISSUE_LABEL = { 'sans-position': 'Sans position', 'loin': 'À vérifier', 'sans-nom': 'Sans nom' };
 
-  // ── Carte ──
   var map = L.map('map', { zoomControl: false, doubleClickZoom: true, boxZoom: false }).setView([45.5088, -73.5878], 11);
   L.control.zoom({ position: 'bottomright' }).addTo(map);
-  // Fond de carte : OpenFreeMap (Positron, ou Dark en mode sombre), posé par vendor/carte/carte.js
   var featureGroup = L.layerGroup().addTo(map);
   var handleGroup = L.layerGroup().addTo(map);
 
-  // ── Utilitaires ──
   function name(f) { return M.get(project, f, 'name').trim(); }
   function byUid(uid) { return project && project.features.find(function (f) { return f.uid === uid; }); }
   function fold(s) { return String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase(); }
@@ -58,7 +52,6 @@
     return el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
   }
 
-  // ── Notification ──
   var toastTimer;
   function toast(text, opts) {
     opts = opts || {};
@@ -75,7 +68,6 @@
     toastTimer = setTimeout(function () { el.classList.remove('show'); }, opts.duration || (opts.action ? 7000 : 3200));
   }
 
-  // ── Historique (annuler) ──
   function snapshot() {
     return JSON.stringify({
       title: project.title, about: project.about, columns: project.columns, roles: project.roles,
@@ -101,7 +93,6 @@
     toast('Modification annulée');
   }
 
-  // Applique une modification : historique, sauvegarde, rafraîchissement
   function mutate(fn, scope) {
     pushHistory();
     fn();
@@ -109,7 +100,6 @@
     refresh(scope || {});
   }
 
-  // ── Sauvegarde automatique ──
   var saveFailed = false;
   function setStatus(t) { $('#save-status').textContent = t; }
   var saveSoon = debounce(function () {
@@ -129,13 +119,11 @@
     saveSoon();
   }
 
-  // ── Rendu ──
   function refresh(scope) {
     analysis = M.analyse(project);
     if (scope.all) return refreshAll();
     if (scope.uid) {
       updateLayer(scope.uid);
-      // Les lignes rattachées à ce point prennent sa couleur : on les redessine aussi
       var sf = byUid(scope.uid);
       if (sf && M.kind(project, sf) === 'point') M.childrenOf(project, sf).forEach(function (c) { updateLayer(c.uid); });
     }
@@ -202,7 +190,6 @@
     }
     layer.bindTooltip(S.escape(name(f) || 'Sans nom'), { className: 'ed-tooltip', direction: 'top', offset: [0, -13] });
     layer.on('click', function (e) {
-      // Rattacher une ligne : le clic sur un point le choisit
       if (mode && mode.type === 'attach') {
         if (M.kind(project, f) !== 'point') { toast('Choisissez un point, pas une ligne ou une zone.'); return; }
         var lineUid = mode.uid;
@@ -210,7 +197,6 @@
         attachLine(lineUid, f.uid);
         return;
       }
-      // Pendant un ajout ou un tracé, un clic sur un lieu existant compte comme un clic sur la carte
       if (mode) { map.fire('click', { latlng: e.latlng }); return; }
       select(f.uid, { fly: false, from: 'map' });
     });
@@ -314,12 +300,10 @@
     }).join('');
   }
 
-  // ── Panneaux ──
   function showPanel(id) {
     ['welcome', 'list', 'edit'].forEach(function (p) { $('#panel-' + p).hidden = p !== id; });
   }
 
-  // ── Zone visible de la carte (hors bandeau et panneau) ──
   function sidebarDocked() { return desktopMQ.matches && !document.body.classList.contains('gf-sidebar-collapsed'); }
   function visiblePadding() {
     var header = $('.gf-header');
@@ -358,7 +342,6 @@
     }
   }
 
-  // ── Sélection ──
   function select(uid, opts) {
     opts = opts || {};
     var f = byUid(uid);
@@ -389,14 +372,12 @@
     }
   }
 
-  // Poignées des sommets de la ligne sélectionnée
   function clearHandles() { handleGroup.clearLayers(); vertexHandles = []; }
   function showHandles(f) {
     clearHandles();
     if (!f || !M.isShape(project, f)) return;
     var path = M.getPath(project, f);
     var color = M.colorOf(project, f);
-    // Le calque de la ligne peut être recréé pendant l'édition : toujours relire le courant
     var lineLayer = function () { return layers.get(f.uid); };
     path.forEach(function (ll, i) {
       var h = L.marker(ll, {
@@ -408,7 +389,7 @@
         var line = lineLayer();
         if (!line) return;
         var pts = line.getLatLngs();
-        var ring = Array.isArray(pts[0]) ? pts[0] : pts; // zone (polygone) : un anneau imbriqué
+        var ring = Array.isArray(pts[0]) ? pts[0] : pts;
         ring[i] = h.getLatLng();
         line.setLatLngs(pts);
       });
@@ -436,7 +417,6 @@
     });
   }
 
-  // ── Fiche d'un lieu ──
   function otherColumns() {
     var used = {};
     ROLE_FIELDS.forEach(function (r) { if (project.roles[r]) used[project.roles[r]] = 1; });
@@ -498,7 +478,6 @@
     $('#btn-extend').textContent = k === 'area' ? 'Ajouter des sommets' : 'Prolonger la ligne';
   }
 
-  // Ligne ou zone : lieu rattaché (choix sur la carte ou dans la liste). Point : ses tracés rattachés.
   function fillAttach(f) {
     var k = M.kind(project, f), line = k !== 'point';
     $('#attach-field').hidden = !line;
@@ -555,7 +534,6 @@
     $('#edit-kind').style.setProperty('--c', M.colorOf(project, f));
   }
 
-  // Une seule entrée d'historique par session de saisie dans un champ
   var fieldSnap = null, fieldDirty = false;
   function beginField() { fieldSnap = snapshot(); fieldDirty = false; }
   function fieldChanged() {
@@ -585,7 +563,6 @@
     $$('.rte-bar [data-cmd]').forEach(function (b) { b.disabled = on; });
   }
 
-  // ── Modes : ajouter un point, tracer une ligne, placer, prolonger ──
   function setMode(m) {
     cancelMode(true);
     mode = m;
@@ -621,8 +598,6 @@
     updateFinishState();
   }
 
-  // Aperçu pendant un tracé : pointillé du dernier sommet jusqu'au curseur (et, pour une zone,
-  // du curseur jusqu'au premier sommet), avec la longueur ou la superficie qu'on obtiendrait.
   function updateGhost() {
     if (!ghost || !mode || !mode.path) return;
     var path = mode.path, cur = lastCursor;
@@ -717,7 +692,6 @@
       select(g.uid, { fly: false });
       toast('Lieu placé. Glissez-le pour ajuster.', { tone: 'success' });
     } else if (mode.path) {
-      // Un double-clic envoie aussi deux clics : on ignore un sommet identique au précédent
       var last = mode.path[mode.path.length - 1];
       if (last && Math.abs(last[0] - ll[0]) < 1e-9 && Math.abs(last[1] - ll[1]) < 1e-9) return;
       mode.path.push(ll);
@@ -730,13 +704,11 @@
     if (mode && mode.path) setTimeout(finishLine, 0);
   });
 
-  // ── Import ──
   function readFile(file) {
     return file.arrayBuffer().then(function (buf) {
       var text = new TextDecoder('utf-8').decode(buf);
-      // Fichier enregistré par Excel en Windows-1252 : caractères de remplacement en UTF-8
       if (text.indexOf('�') !== -1) {
-        try { text = new TextDecoder('windows-1252').decode(buf); } catch (e) { /* garde l'UTF-8 */ }
+        try { text = new TextDecoder('windows-1252').decode(buf); } catch (e) {  }
       }
       return text;
     });
@@ -810,7 +782,6 @@
     $('#dlg-report').showModal();
   }
 
-  // ── Ouvrir / créer ──
   function openProject(p, opts) {
     opts = opts || {};
     cancelMode();
@@ -837,7 +808,6 @@
 
   function closeDialogs() { $$('dialog[open]').forEach(function (d) { d.close(); }); }
 
-  // ── Mes cartes ──
   function openMaps() {
     var list = $('#maps-list');
     list.innerHTML = '<li class="dlg-note">Chargement…</li>';
@@ -878,8 +848,6 @@
     }
   });
 
-  // ── Réglages ──
-  // opts.creating : ouverte juste après « Nouvelle carte » (bouton « Créer la carte »)
   function openSettings(opts) {
     if (!project) return;
     opts = (opts && opts.creating !== undefined) ? opts : {};
@@ -900,11 +868,10 @@
         iconButton(c) +
         '<span class="name" title="' + e + '">' + e + '</span><span class="n">' + stats.get(c) + '</span></li>';
     }).join('') : '';
-    $('#cat-section').hidden = !stats.size; // carte vide : rien à régler pour l'instant
+    $('#cat-section').hidden = !stats.size;
     $('#dlg-settings').showModal();
   }
 
-  // ── Icône d'une catégorie : bouton qui ouvre la grille des icônes (js/icons.js) ──
   function iconLabel(id) {
     var e = Icons.list.find(function (x) { return x.id === id; });
     return e ? e.label : 'Repère';
@@ -966,12 +933,11 @@
     var li = e.target.closest('li.open');
     if (!li) return;
     if (e.key === 'Escape') {
-      e.preventDefault(); e.stopPropagation(); // ne pas fermer la fenêtre Réglages
+      e.preventDefault(); e.stopPropagation();
       closeIconGrids();
       li.querySelector('[data-icon-toggle]').focus();
       return;
     }
-    // Flèches dans la grille
     var btns = Array.from(li.querySelectorAll('.icon-grid button'));
     var i = btns.indexOf(e.target);
     if (i === -1) return;
@@ -984,7 +950,6 @@
 
   var settingsCreating = false;
   var dlgSettings = $('#dlg-settings');
-  // Fermeture après « Créer la carte » (bouton, ✕ ou Échap) : on invite à ajouter un premier lieu
   dlgSettings.addEventListener('close', function () {
     if (!settingsCreating || !project) return;
     settingsCreating = false;
@@ -1011,14 +976,13 @@
     }
   });
 
-  // ── Exporter ──
   function openPublish() {
     if (!project) return;
     var file = slug(project.title) + '.html';
     $('#embed-code').value = '<iframe src="https://exemple.com/' + file + '" title="' + S.escape(project.title) +
       '" width="100%" height="600" style="border:0;border-radius:12px" loading="lazy" allowfullscreen></iframe>';
     $('#dlg-publish').showModal();
-    ExportHtml.preload().catch(function () { /* l'erreur sera signalée au clic */ });
+    ExportHtml.preload().catch(function () {  });
   }
 
   $('#btn-export-html').addEventListener('click', function () {
@@ -1028,7 +992,7 @@
     }).catch(function (err) { toast('Export impossible : ' + err.message, { tone: 'error' }); });
   });
   $('#btn-preview').addEventListener('click', function () {
-    var w = window.open('', '_blank'); // ouvert tout de suite, sinon bloqué comme fenêtre surgissante
+    var w = window.open('', '_blank');
     ExportHtml.build(project).then(function (html) {
       var url = URL.createObjectURL(new Blob([html], { type: 'text/html;charset=utf-8' }));
       if (w) w.location.href = url; else window.location.href = url;
@@ -1050,7 +1014,6 @@
     }).catch(function () { ta.select(); document.execCommand('copy'); toast('Code copié.'); });
   });
 
-  // ── Panneau latéral (MAP-DESIGN-SYSTEM.md) ──
   function setSidebarOpenMobile(open) {
     if (desktopMQ.matches) return;
     $('#gfSidebar').classList.toggle('open', open);
@@ -1073,12 +1036,10 @@
     $('#gfSidebarToggle').setAttribute('aria-expanded', String(expanded));
   }
 
-  // ── Modale « À propos » ──
   var infoOverlay = $('#gfInfoOverlay');
   function openInfo() { infoOverlay.classList.add('open'); $('#gfInfoClose').focus(); }
   function closeInfo() { if (infoOverlay.classList.contains('open')) { infoOverlay.classList.remove('open'); $('#gfInfoBtn').focus(); } }
 
-  // ── Événements ──
   function bind() {
     var fileInput = $('#file-input');
     function pickFile() { fileInput.value = ''; fileInput.click(); }
@@ -1095,7 +1056,6 @@
       if (a.dataset.action === 'new') newProject();
     });
 
-    // Glisser-déposer un fichier sur la page
     document.addEventListener('dragover', function (e) { if (e.dataTransfer && Array.prototype.indexOf.call(e.dataTransfer.types, 'Files') !== -1) e.preventDefault(); });
     document.addEventListener('drop', function (e) {
       if (!e.dataTransfer || !e.dataTransfer.files.length) return;
@@ -1126,7 +1086,6 @@
       if (!desktopMQ.matches && f && M.hasPosition(project, f)) setSidebarOpenMobile(false);
     });
 
-    // Fiche
     $('#btn-back').addEventListener('click', deselect);
     var form = $('#edit-form');
     form.addEventListener('submit', function (e) { e.preventDefault(); });
@@ -1153,14 +1112,13 @@
     });
     var descSoon = debounce(writeDescriptionFromEditor, 400);
     $('#f-desc').addEventListener('paste', function (e) {
-      // Collage en texte simple : évite d'importer les styles d'une page Web ou de Word
       var html = e.clipboardData && e.clipboardData.getData('text/html');
       if (!html) return;
       e.preventDefault();
       document.execCommand('insertHTML', false, S.html(html));
     });
     $$('.rte-bar [data-cmd]').forEach(function (b) {
-      b.addEventListener('mousedown', function (e) { e.preventDefault(); }); // garde la sélection du texte
+      b.addEventListener('mousedown', function (e) { e.preventDefault(); });
       b.addEventListener('click', function () {
         var cmd = b.dataset.cmd;
         $('#f-desc').focus();
@@ -1192,7 +1150,6 @@
       }
     });
     catInput.addEventListener('change', function () {
-      // Choix dans la liste déroulante (datalist)
       var opts = $$('#cat-options option').map(function (o) { return o.value; });
       if (opts.indexOf(catInput.value) !== -1) { addCategory(catInput.value); catInput.value = ''; }
     });
@@ -1237,7 +1194,6 @@
       toast('« ' + label + ' » supprimé.', { action: { label: 'Annuler', run: undo } });
     });
 
-    // Panneau, modale, clavier
     $('#gfSidebarToggle').addEventListener('click', toggleSidebar);
     $('#gfSidebarScrim').addEventListener('click', function () { setSidebarOpenMobile(false); });
     desktopMQ.addEventListener('change', syncLayout);
@@ -1258,19 +1214,17 @@
       }
       if (e.key !== 'Escape') return;
       if (infoOverlay.classList.contains('open')) return closeInfo();
-      if ($('dialog[open]')) return; // le dialogue natif gère Échap
+      if ($('dialog[open]')) return;
       if (mode) return cancelMode();
       if (!desktopMQ.matches && $('#gfSidebar').classList.contains('open')) { setSidebarOpenMobile(false); return $('#gfSidebarToggle').focus(); }
       if (selectedUid && !isTyping()) deselect();
     });
 
     window.addEventListener('beforeunload', function (e) {
-      // Sauvegarde en attente (500 ms) : on la force
       if (project && $('#save-status').textContent === 'enregistrement…') { Store.save(project); }
     });
   }
 
-  // ── Démarrage ──
   bind();
   syncLayout();
   setSidebarOpenMobile(false);

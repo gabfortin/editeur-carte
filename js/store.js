@@ -1,6 +1,3 @@
-/* Sauvegarde des cartes dans le navigateur (IndexedDB).
-   Rien ne quitte l'appareil. IndexedDB plutôt que localStorage : un projet avec ses
-   descriptions HTML dépasse vite les ~5 Mo de localStorage. */
 (function (root) {
   'use strict';
 
@@ -46,7 +43,7 @@
 
   function save(project) {
     return tx('readwrite', function (s) { s.put(project); }).then(function () {
-      try { localStorage.setItem(LAST_KEY, project.id); } catch (e) { /* stockage bloqué */ }
+      try { localStorage.setItem(LAST_KEY, project.id); } catch (e) {  }
     });
   }
 
@@ -59,7 +56,6 @@
     return tx('readwrite', function (s) { s.delete(id); });
   }
 
-  // Résumé de chaque carte (sans charger les lieux dans l'interface)
   function list() {
     var h;
     return tx('readonly', function (s) { h = requestValue(s.getAll()); }).then(function () {
