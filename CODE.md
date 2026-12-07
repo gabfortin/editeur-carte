@@ -1,7 +1,7 @@
 # Repères dans le code
 
-Le code publié (HTML, CSS, JS, SVG) n'a pas de commentaires : tout ce qui est
-servi se lit dans le code source (règle du 5 décembre 2026, voir
+Le code (pages et scripts) n'a pas de commentaires : tout ce qui est servi se
+lit dans le code source, et le dépôt est public (règle du 5 décembre 2026, voir
 `~/Developer/CLAUDE.md`). Les explications qui étaient en commentaires sont
 ici, par fichier ; chacune est rattachée à la ligne de code qu'elle précédait
 (entre accents graves). Les fichiers communs sont expliqués dans
@@ -45,8 +45,7 @@ ici, par fichier ; chacune est rattachée à la ligne de code qu'elle précédai
 - `function fillAttach(f) {` : Ligne ou zone : lieu rattaché (choix sur la carte ou dans la liste). Point : ses tracés rattachés.
 - `var fieldSnap = null, fieldDirty = false;` : Une seule entrée d'historique par session de saisie dans un champ
 - `function setMode(m) {` : Modes : ajouter un point, tracer une ligne, placer, prolonger
-- `function updateGhost() {` : Aperçu pendant un tracé : pointillé du dernier sommet jusqu'au curseur (et, pour une zone,
-- `function updateGhost() {` : du curseur jusqu'au premier sommet), avec la longueur ou la superficie qu'on obtiendrait.
+- `function updateGhost() {` : Aperçu pendant un tracé : pointillé du dernier sommet jusqu'au curseur (et, pour une zone, du curseur jusqu'au premier sommet), avec la longueur ou la superficie qu'on obtiendrait.
 - `var last = mode.path[mode.path.length - 1];` : Un double-clic envoie aussi deux clics : on ignore un sommet identique au précédent
 - `if (text.indexOf('�') !== -1) {` : Fichier enregistré par Excel en Windows-1252 : caractères de remplacement en UTF-8
 - `function openSettings(opts) {` : opts.creating : ouverte juste après « Nouvelle carte » (bouton « Créer la carte »)
@@ -89,16 +88,10 @@ ici, par fichier ; chacune est rattachée à la ligne de code qu'elle précédai
 - `(function (root) {` : Modèle d'un projet de carte. Principe : le projet EST la table du CSV d'origine. Chaque lieu garde sa ligne telle quelle (toutes les colonnes, valeurs en texte, même ordre). L'éditeur ne réécrit une valeur que si on la modifie (ex. latitude/longitude après un déplacement). L'export CSV redonne donc le fichier de départ, plus les modifications. Les lignes et les zones sont stockées en WKT dans une colonne « geometry » (LINESTRING, POLYGON).
 - `var ROLE_ALIASES = {` : Colonnes reconnues automatiquement (comparaison sans accents, espaces ni casse)
 - `var DEFAULT_COLUMNS = ['id', 'name', 'description', 'categories', 'add` : Colonnes d'une carte créée de zéro : celles de Mapme, pour rester compatible
-- `var C = {` : Style proposé d'office à une catégorie selon son nom (icône de js/icons.js + couleur),
-- `var C = {` : dans l'esprit des cartes Mapme. Testé dans l'ordre, sur le nom sans accents ni casse.
-- `var C = {` : Ce n'est qu'un point de départ : chaque catégorie se change dans « Réglages ».
-- `var C = {` : Une catégorie sans règle reçoit le repère et une couleur de PALETTE.
+- `var C = {` : Style proposé d'office à une catégorie selon son nom (icône de js/icons.js + couleur), dans l'esprit des cartes Mapme. Testé dans l'ordre, sur le nom sans accents ni casse. Ce n'est qu'un point de départ : chaque catégorie se change dans « Réglages ». Une catégorie sans règle reçoit le repère et une couleur de PALETTE.
 - `function get(p, f, role) {` : Accès aux champs selon leur rôle
 - `function set(p, f, role, value) {` : Écrit une valeur ; crée la colonne au besoin (en fin de tableau, pour ne rien décaler)
-- `function wktPoints(body) {` : Colonne geometry, en WKT : LINESTRING pour une ligne, POLYGON (un seul anneau, sans trou)
-- `function wktPoints(body) {` : pour une zone. GeoJSON LineString / Polygon accepté à l'import. En mémoire, le contour d'une
-- `function wktPoints(body) {` : zone est gardé SANS répéter le premier sommet à la fin (Leaflet le ferme lui-même) ; le WKT,
-- `function wktPoints(body) {` : lui, le répète comme l'exige le format.
+- `function wktPoints(body) {` : Colonne geometry, en WKT : LINESTRING pour une ligne, POLYGON (un seul anneau, sans trou) pour une zone. GeoJSON LineString / Polygon accepté à l'import. En mémoire, le contour d'une zone est gardé SANS répéter le premier sommet à la fin (Leaflet le ferme lui-même) ; le WKT, lui, le répète comme l'exige le format.
 - `function parseGeometry(s) {` : → { type: 'line' | 'area', path: [[lat, lng], …] } ou null
 - `m = /^POLYGON\s*\(\s*\(([^()]*)\)/i.exec(s);` : anneau extérieur ; les trous éventuels sont ignorés
 - `function parseWkt(s) { var g = parseGeometry(s); return g ? g.path : n` : Compatibilité : chemin seul (ligne ou contour de zone)
@@ -106,20 +99,12 @@ ici, par fichier ; chacune est rattachée à la ligne de code qu'elle précédai
 - `function isShape(p, f) { return kind(p, f) !== 'point'; }` : Ligne ou zone : a un tracé dans geometry
 - `function areaM2(path) {` : Superficie approximative d'une zone, en m² (projection locale, suffisant à l'échelle d'une ville)
 - `function setPath(p, f, path, type) { set(p, f, 'geometry', toWkt(path,` : Garde le type existant (ligne ou zone) sauf si `type` est donné
-- `var COORDS_RE = /^\s*-?\d{1,3}\.\d+\s*,\s*-?\d{1,3}\.\d+\s*$/;` : Adresse à afficher : Mapme met parfois des coordonnées (« -73.5737,45.50951 ») dans la
-- `var COORDS_RE = /^\s*-?\d{1,3}\.\d+\s*,\s*-?\d{1,3}\.\d+\s*$/;` : colonne address pour les points placés à la main. On ne les affiche pas ; la donnée reste.
-- `function idOf(p, f) { return get(p, f, 'id').trim(); }` : Ligne ou zone rattachée à un point
-- `function idOf(p, f) { return get(p, f, 'id').trim(); }` : Une ligne ou une zone peut appartenir à un point existant (ex. le tracé d'un projet dont le point porte
-- `function idOf(p, f) { return get(p, f, 'id').trim(); }` : la fiche). Lien stocké dans la colonne « parentId » de la ligne (créée en fin de tableau
-- `function idOf(p, f) { return get(p, f, 'id').trim(); }` : au premier rattachement) : l'identifiant du point (colonne id, ex. mapmeId de Mapme).
-- `function idOf(p, f) { return get(p, f, 'id').trim(); }` : La ligne garde sa propre rangée ; elle prend la couleur et l'icône du point, et sur la
-- `function idOf(p, f) { return get(p, f, 'id').trim(); }` : carte publiée elle ouvre la fiche du point.
+- `var COORDS_RE = /^\s*-?\d{1,3}\.\d+\s*,\s*-?\d{1,3}\.\d+\s*$/;` : Adresse à afficher : Mapme met parfois des coordonnées (« -73.5737,45.50951 ») dans la colonne address pour les points placés à la main. On ne les affiche pas ; la donnée reste.
+- `function idOf(p, f) { return get(p, f, 'id').trim(); }` : Ligne ou zone rattachée à un point Une ligne ou une zone peut appartenir à un point existant (ex. le tracé d'un projet dont le point porte la fiche). Lien stocké dans la colonne « parentId » de la ligne (créée en fin de tableau au premier rattachement) : l'identifiant du point (colonne id, ex. mapmeId de Mapme). La ligne garde sa propre rangée ; elle prend la couleur et l'icône du point, et sur la carte publiée elle ouvre la fiche du point.
 - `function getParent(p, f) {` : Point auquel la ligne est rattachée, ou null (pas de lien, ou point supprimé)
-- `function setParent(p, f, g) {` : Rattache la ligne f au point g (ou détache si g est null). Un point sans identifiant en
-- `function setParent(p, f, g) {` : reçoit un (UUID), sinon le lien serait impossible ; c'est la seule écriture sur le point.
+- `function setParent(p, f, g) {` : Rattache la ligne f au point g (ou détache si g est null). Un point sans identifiant en reçoit un (UUID), sinon le lien serait impossible ; c'est la seule écriture sur le point.
 - `function categoryStats(p) {` : Catégories dans l'ordre de première apparition, avec leur nombre de lieux
-- `function assignColors(p) {` : Donne une couleur et une icône aux catégories qui n'en ont pas encore (règles de
-- `function assignColors(p) {` : STYLE_RULES, sinon PALETTE et le repère). Ne remplace jamais un choix existant.
+- `function assignColors(p) {` : Donne une couleur et une icône aux catégories qui n'en ont pas encore (règles de STYLE_RULES, sinon PALETTE et le repère). Ne remplace jamais un choix existant.
 - `function iconOf(p, f) {` : Icône d'un lieu : celle de sa première catégorie
 - `f = getParent(p, f) || f;` : une ligne rattachée prend la couleur de son point
 - `function median(a) {` : Lieux à vérifier : sans position, ou très loin des autres (géocodage raté)
@@ -144,12 +129,10 @@ ici, par fichier ; chacune est rattachée à la ligne de code qu'elle précédai
 
 - `(function () {` : Carte publiée : lit le projet intégré à la page (#editeur-carte-projet) et l'affiche. Dépend de Leaflet, Sanitize et Model, intégrés dans la même page à l'export.
 - `var feats = project.features.filter(function (f) { return M.hasPositio` : Lieux affichables : ceux qui ont une position
-- `var parentOf = new Map(), linesOf = new Map();` : Lignes et zones rattachées à un point (colonne parentId) : elles font partie de ce lieu. Elles ouvrent
-- `var parentOf = new Map(), linesOf = new Map();` : sa fiche, suivent ses filtres et ne sont pas listées à part.
+- `var parentOf = new Map(), linesOf = new Map();` : Lignes et zones rattachées à un point (colonne parentId) : elles font partie de ce lieu. Elles ouvrent sa fiche, suivent ses filtres et ne sont pas listées à part.
 - `var renderer = L.svg({ padding: 0.5 });` : Fond de carte : OpenFreeMap (Positron, ou Dark en mode sombre), posé par le composant de carte
 - `var order = { area: 0, line: 1, point: 2 };` : Zones dessinées en premier : elles restent sous les lignes (les points sont dans leur propre couche)
-- `var layer = k === 'area'` : Zone : polygone semi-transparent. Ligne : trait. Point : disque de la couleur de la
-- `var layer = k === 'area'` : catégorie avec son icône blanche (js/icons.js).
+- `var layer = k === 'area'` : Zone : polygone semi-transparent. Ligne : trait. Point : disque de la couleur de la catégorie avec son icône blanche (js/icons.js).
 - `var shown = shownAll.filter(function (f) { return !parentOf.has(f.uid)` : liste : un lieu = une entrée
 - `function emphasize(uid, on) {` : Lignes et zones du lieu sélectionné : mises en évidence
 - `setTimeout(open, 1200);` : au cas où l'animation est interrompue (onglet en arrière-plan)
@@ -187,3 +170,27 @@ Carte publiée par l                                                            
 
 /* Contrôles Leaflet en verre
 ```
+
+# Scripts, tests et automatisation
+
+Ancien texte d'en-tête de chaque fichier, puis les repères rattachés à une fonction
+ou à une ligne de code.
+
+## `.gitignore`
+
+- `sources/*` : Exports bruts et essais : jamais commités, tout le dépôt est publié par GitHub Pages.
+
+## `tests/charger-exemple.html`
+
+- `fetch('exemple-mapme.csv').then(r => r.text()).then(text => {` : Enregistre exemple-mapme.csv comme carte dans ce navigateur, puis ouvre l'éditeur.
+- `fetch('exemple-mapme.csv').then(r => r.text()).then(text => {` : Utile pour essayer l'outil et pour les captures d'écran de vérification.
+
+## `tests/tests.html`
+
+- `window.__base = '../';` : export-html.js charge ses morceaux en chemins relatifs à la racine : on le fait depuis /tests/
+- `const pt = p.features[0];` : Ligne rattachée à un point (colonne parentId)
+- `const frame = document.getElementById('viewer');` : Carte exportée dans un iframe
+- `await new Promise(r => { const t0 = Date.now(); (function attendre() {` : Carte du composant commun (MapLibre) : attendre que le fond soit chargé
+- `check('carte exportée : 6 lieux listés (ligne et zone rattachées compr` : 10 lieux dont 2 sans position → 8 affichés (6 points + 1 ligne + 1 zone, toutes deux rattachées au 1er point, non listées à part)
+- `carte.fitBounds(zoneCarte.getBounds(), { animate: false });` : Clic sur la zone : les tracés sont dessinés dans le canevas de la carte, on clique au centre de la zone
+- `const Souris = frame.contentWindow.MouseEvent;` : événement de la fenêtre de l'iframe : MapLibre l'exige

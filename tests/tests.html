@@ -21,7 +21,6 @@
 <script src="../js/icons.js"></script>
 <script src="../js/model.js"></script>
 <script>
-  // export-html.js charge ses morceaux en chemins relatifs à la racine : on le fait depuis /tests/
   window.__base = '../';
 </script>
 <script src="../js/export-html.js"></script>
@@ -39,7 +38,6 @@
 
   const text = await (await fetch('exemple-mapme.csv')).text();
 
-  // ── CSV ──
   const parsed = CSV.parse(text);
   check('8 lignes de données lues', parsed.records.length === 8, parsed.records.length);
   check('12 colonnes', parsed.header.length === 12, parsed.header.length);
@@ -54,7 +52,6 @@
   check('séparateur point-virgule et CRLF', semi.delimiter === ';' && semi.eol === '\r\n' && semi.records[0].b === 'x;y');
   check('BOM ignoré', CSV.parse('﻿name,latitude\nA,1\n').header[0] === 'name');
 
-  // ── Modèle ──
   const p = Model.projectFromCsv(parsed, 'exemple-mapme.csv');
   check('rôles reconnus (Mapme)', p.roles.name === 'name' && p.roles.lat === 'latitude' && p.roles.lng === 'longitude' && p.roles.id === 'mapmeId' && p.roles.actionUrl === 'actionUrl');
   check('toCsv sans modification = fichier d\'origine', Model.toCsv(p) === text);
@@ -94,7 +91,6 @@
   const reparsed = Model.projectFromCsv(CSV.parse(Model.toCsv(p)), 'x.csv');
   const relu = reparsed.features.find(f => f.row.name === 'Piste test');
   check('ligne : survit à un aller-retour CSV', relu && Model.kind(reparsed, relu) === 'line' && Model.getPath(reparsed, relu).length === 3);
-  // Ligne rattachée à un point (colonne parentId)
   const pt = p.features[0];
   const ptRow = JSON.stringify(pt.row);
   check('rattachement : aucun au départ', Model.getParent(p, line) === null && !p.roles.parent);
@@ -116,7 +112,6 @@
   p.features.splice(p.features.indexOf(l2), 1);
   p.features.splice(p.features.indexOf(sansId), 1);
 
-  // Zones (polygones)
   const ringWkt = 'POLYGON ((-73.58 45.52, -73.57 45.52, -73.57 45.53, -73.58 45.52))';
   const g1 = Model.parseGeometry(ringWkt);
   check('zone : POLYGON lu, anneau ouvert en mémoire', g1.type === 'area' && g1.path.length === 3 && g1.path[0][0] === 45.52 && g1.path[0][1] === -73.58);
@@ -139,7 +134,6 @@
 
   check('GeoJSON accepté dans geometry', Model.parseWkt('{"type":"LineString","coordinates":[[-73.5,45.5],[-73.6,45.6]]}')[1][0] === 45.6);
 
-  // ── Nettoyage HTML ──
   const dirty = parsed.records[4].description;
   const clean = Sanitize.html(dirty);
   check('script retiré', !/script|alert\(1\)/.test(clean), clean);
@@ -152,7 +146,6 @@
   check('pas de <br> ni d\'espace en tête', !/^\s*<br/.test(c0) && c0.startsWith('<p>'), c0.slice(0, 40));
   check('texte vers recherche', Sanitize.text('<p>Un&nbsp;<b>test</b></p>') === 'Un test');
 
-  // ── Export HTML ──
   p.title = 'Carte test <\/script> <b>';
   p.about = 'Texte « à propos ».';
   const html = await ExportHtml.build(p);
@@ -162,17 +155,14 @@
   check('projet relu depuis la page exportée', back.features.length === p.features.length && back.title === p.title);
   check('description intacte après export', back.features[0].row.description === d0);
 
-  // ── Carte exportée dans un iframe ──
   const frame = document.getElementById('viewer');
   frame.srcdoc = html;
   await new Promise(r => frame.onload = r);
   const doc = frame.contentDocument;
-  // Carte du composant commun (MapLibre) : attendre que le fond soit chargé
   await new Promise(r => { const t0 = Date.now(); (function attendre() { const c = doc.getElementById('map')._carte; if ((c && c._loaded) || Date.now() - t0 > 15000) r(); else setTimeout(attendre, 100); })(); });
   const carte = doc.getElementById('map')._carte;
   const traces = []; carte.eachLayer(l => { if (l.getLatLngs) traces.push(l); });
   const items = doc.querySelectorAll('.item');
-  // 10 lieux dont 2 sans position → 8 affichés (6 points + 1 ligne + 1 zone, toutes deux rattachées au 1er point, non listées à part)
   check('carte exportée : 6 lieux listés (ligne et zone rattachées comprises dans leur point)', items.length === 6, items.length);
   const nbElements = doc.querySelectorAll('.leaflet-marker-icon').length + traces.length;
   check('carte exportée : 8 éléments sur la carte', nbElements === 8, nbElements);
@@ -187,12 +177,11 @@
   check('carte exportée : aucune balise script dans la fenêtre', pop && !pop.querySelector('script'));
   frame.contentWindow.document.querySelector('.leaflet-popup-close-button')?.click();
   await new Promise(r => setTimeout(r, 300));
-  // Clic sur la zone : les tracés sont dessinés dans le canevas de la carte, on clique au centre de la zone
   carte.fitBounds(zoneCarte.getBounds(), { animate: false });
   await new Promise(r => setTimeout(r, 600));
   const pt0 = carte.latLngToContainerPoint(zoneCarte.getBounds().getCenter());
   const canevas = doc.querySelector('.maplibregl-canvas'), box = canevas.getBoundingClientRect();
-  const Souris = frame.contentWindow.MouseEvent;   // événement de la fenêtre de l'iframe : MapLibre l'exige
+  const Souris = frame.contentWindow.MouseEvent;
   for (const type of ['mousedown', 'mouseup', 'click']) canevas.dispatchEvent(new Souris(type, { bubbles: true, button: 0, clientX: box.x + pt0.x, clientY: box.y + pt0.y }));
   await new Promise(r => setTimeout(r, 400));
   const pop2 = doc.querySelector('.leaflet-popup .pop h2');

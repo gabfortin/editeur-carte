@@ -8,8 +8,6 @@
 <script src="../js/model.js"></script>
 <script src="../js/store.js"></script>
 <script>
-  // Enregistre exemple-mapme.csv comme carte dans ce navigateur, puis ouvre l'éditeur.
-  // Utile pour essayer l'outil et pour les captures d'écran de vérification.
   fetch('exemple-mapme.csv').then(r => r.text()).then(text => {
     const p = Model.projectFromCsv(CSV.parse(text), 'exemple-mapme.csv');
     p.title = 'Exemple (export Mapme)';
